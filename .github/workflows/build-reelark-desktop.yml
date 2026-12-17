@@ -1,0 +1,153 @@
+name: Build & Publish ReelArk macOS Desktop Releases
+run-name: "reelark-macos ${{ inputs.release_tag }} (${{ inputs.source_sha }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Immutable 40-char commit SHA from Infinity-light/reelark-studio
+        required: true
+      release_tag:
+        description: GitHub Release tag (e.g. reelark-v1.0.0)
+        required: true
+        default: reelark-v1.0.0
+      version:
+        description: Semantic desktop version (e.g. 1.0.0)
+        required: true
+        default: 1.0.0
+      macos_runner:
+        description: GitHub-hosted macOS runner label
+        required: false
+        default: macos-15-intel
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reelark-desktop-release-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  build-macos:
+    runs-on: ${{ inputs.macos_runner || 'macos-15-intel' }}
+    timeout-minutes: 35
+    steps:
+      - name: Checkout desktop release shell
+        uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.30.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install desktop dependencies
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          pnpm --dir apps/desktop install --ignore-workspace --no-frozen-lockfile
+
+      - name: Build macOS DMG installers (arm64 + x64)
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -Eeuo pipefail
+          pnpm --dir apps/desktop run build:mac
+          ls -lh apps/desktop/release/
+
+      - name: Compute macOS SHA-256 checksums and metadata
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const crypto = require("node:crypto");
+            const dir = path.resolve("apps/desktop/release");
+            const files = fs.readdirSync(dir)
+              .filter((f) => /\.dmg$/i.test(f) && !f.endsWith(".blockmap"))
+              .sort();
+            if (files.length < 2) {
+              throw new Error(`Expected macOS arm64 + x64 .dmg artifacts, found: ${JSON.stringify(files)}`);
+            }
+            const lines = [];
+            const entries = [];
+            for (const f of files) {
+              const full = path.join(dir, f);
+              const buf = fs.readFileSync(full);
+              const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
+              lines.push(`${sha256}  ${f}`);
+              entries.push({
+                fileName: f,
+                sizeBytes: buf.length,
+                sha256,
+                platform: "macos",
+                arch: /arm64/i.test(f) ? "arm64" : "x64",
+                format: "dmg",
+              });
+            }
+            fs.writeFileSync(path.join(dir, "SHA256SUMS-macos.txt"), lines.join("\n") + "\n", "utf8");
+            fs.writeFileSync(path.join(dir, "metadata-macos.json"), JSON.stringify(entries, null, 2) + "\n", "utf8");
+            console.log(lines.join("\n"));
+          '
+
+      - name: Upload macOS build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: reelark-macos
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/SHA256SUMS-macos.txt
+            apps/desktop/release/metadata-macos.json
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-release:
+    needs: [build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: reelark-macos
+          path: dist-release
+
+      - name: Publish macOS DMG artifacts to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          shopt -s nullglob
+          cat > dist-release/release-notes.md <<EOF
+          ## 舟影创作台（ReelArk）桌面端 v${VERSION}
+
+          - 线上服务地址：https://reelark.entropyark.com
+          - 客户端下载页：https://reelark.entropyark.com/download
+          - 源码提交：\`${SOURCE_SHA}\`
+          - macOS CI 构建记录：https://github.com/${REPO}/actions/runs/${RUN_ID}
+
+          ### macOS 校验指纹（SHA-256）
+          \`\`\`
+          $(cat dist-release/SHA256SUMS-macos.txt)
+          \`\`\`
+          EOF
+          FILES=(dist-release/*.dmg dist-release/SHA256SUMS-macos.txt dist-release/metadata-macos.json)
+          if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" -R "$REPO" --title "舟影创作台 ReelArk v${VERSION}" --notes-file dist-release/release-notes.md
+            gh release upload "$RELEASE_TAG" -R "$REPO" "${FILES[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" -R "$REPO" "${FILES[@]}" \
+              --title "舟影创作台 ReelArk v${VERSION}" \
+              --notes-file dist-release/release-notes.md
+          fi

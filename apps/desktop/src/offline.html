@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>舟影创作台 ReelArk · 网络连接提示</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f6f6f2;
+      color: #111827;
+      font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+    }
+    main {
+      max-width: 440px;
+      width: calc(100% - 32px);
+      background: #ffffff;
+      border: 1px solid #e2e1d8;
+      border-radius: 16px;
+      padding: 32px 28px;
+      text-align: center;
+    }
+    h1 { margin: 0 0 10px; font-size: 20px; font-weight: 700; }
+    p { margin: 0 0 22px; font-size: 14px; line-height: 1.65; color: #475467; }
+    button {
+      min-height: 44px;
+      padding: 0 24px;
+      border: none;
+      border-radius: 8px;
+      background: #0e6470;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #0a4e58; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>暂时无法连接到舟影云端服务</h1>
+    <p>请检查当前网络连接后重试，你的素材资产与作品记录均已安全保存在云端。</p>
+    <button type="button" onclick="window.reelArkDesktop && window.reelArkDesktop.retryConnect()">
+      重新连接舟影创作台
+    </button>
+  </main>
+</body>
+</html>
