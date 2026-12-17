@@ -1,0 +1,104 @@
+{
+  "name": "reelark-desktop",
+  "productName": "舟影创作台",
+  "version": "1.1.0",
+  "description": "舟影（ReelArk）跨境自媒体与电商带货极简 AIGC 桌面端（支持 Windows 与 macOS）",
+  "main": "src/main.js",
+  "author": "ReelArk Team",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "start": "electron .",
+    "build:win": "node scripts/generate-icons.mjs && electron-builder --win --x64 --publish never",
+    "build:win:dir": "node scripts/generate-icons.mjs && electron-builder --win --x64 --dir --publish never",
+    "build:mac": "node scripts/generate-icons.mjs && electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^2.1.3",
+    "electron": "43.7.8",
+    "electron-builder": "26.0.12",
+    "sharp": "^0.35.5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild",
+      "sharp"
+    ]
+  },
+  "build": {
+    "appId": "com.entropyark.reelark",
+    "productName": "舟影创作台",
+    "copyright": "Copyright © 2026 ReelArk",
+    "asar": true,
+    "afterPack": "scripts/after-pack.cjs",
+    "artifactName": "ReelArk-${version}-${os}-${arch}.${ext}",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Infinity-light",
+        "repo": "reelark-studio-releases",
+        "releaseType": "release"
+      }
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "舟影创作台",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.graphics-design",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "舟影创作台 ReelArk"
+    }
+  },
+  "dependencies": {
+    "electron-log": "^5.4.4",
+    "electron-updater": "^6.8.11",
+    "electron-window-state": "^5.0.3"
+  }
+}

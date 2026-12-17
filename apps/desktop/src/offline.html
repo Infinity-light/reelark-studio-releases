@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; object-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none';"
+  />
+  <title>舟影创作台 ReelArk · 网络连接提示</title>
+  <link rel="stylesheet" href="./offline.css" />
+</head>
+<body>
+  <main>
+    <div class="badge">舟影创作台 · 离线保护</div>
+    <h1>暂时无法连接到舟影云端服务</h1>
+    <p>请检查当前网络连接，你的素材资产与作品记录均已安全保存在云端。</p>
+    <p id="target-route" class="status-line"></p>
+    <p id="reconnect-status" class="status-line" role="status">5 秒后自动尝试重新连接</p>
+    <div class="actions">
+      <button id="retry-btn" type="button">立即重新连接</button>
+    </div>
+  </main>
+  <script src="./offline.js"></script>
+</body>
+</html>
